@@ -1,0 +1,68 @@
+# Roadmap: Multi-Modal Evidence Review
+
+## Overview
+
+Three tightly scoped phases transform a blank repo into a fully evaluable hackathon submission. Phase 1 builds the data loading and prompt infrastructure (no API calls). Phase 2 wires it into a working end-to-end pipeline that writes output.csv. Phase 3 produces the evaluation script, metrics report, and submission package. Every v1 requirement is covered.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (1.1, 2.1): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Data Pipeline & Prompt Engine** - Load all CSVs and images; define tool schema and system/user prompt builders — no API calls yet
+- [ ] **Phase 2: Claim Processor & Output CSV** - Wire pipeline into a working end-to-end run that calls Claude and writes output.csv for all 44 claims
+- [ ] **Phase 3: Evaluation, Report & Submission Package** - Evaluate on sample_claims.csv, write evaluation_report.md, and finalize the submission package
+
+## Phase Details
+
+### Phase 1: Data Pipeline & Prompt Engine
+**Goal**: All data-loading, image-encoding, risk-flag pre-computation, and prompt-building infrastructure exists and is unit-testable without making any API calls
+**Depends on**: Nothing (first phase)
+**Requirements**: PIPE-01, PIPE-02, PIPE-03, PIPE-04, PIPE-06, PIPE-07, PIPE-08, PROMPT-01, PROMPT-02, PROMPT-03, PROMPT-04, PROMPT-05, PROMPT-06, PROMPT-07, RISK-01, RISK-02, RISK-03, RISK-04
+**Success Criteria** (what must be TRUE):
+  1. Running `load_data.py` (or equivalent) loads all three CSVs and returns the correct row counts without errors: 44 claims rows, expected user history rows, 11 evidence rule rows
+  2. Given a claim row with semicolon-separated image paths, the image encoder returns a list of base64 content blocks with correct media types and labeled IDs (e.g., "Image 1 — ID: img_1")
+  3. Given a claim_object of "car", `get_relevant_rules()` returns only the rules whose `claim_object` is "all" or "car" — not laptop or package rules
+  4. `build_system_prompt()` returns a string containing inoculation text against prompt injection and explicit enum definitions for all constrained fields
+  5. `build_user_message()` returns a content block list that includes the user history section, the filtered evidence rules, all image blocks, and the task instruction — in the correct order
+**Plans**: TBD
+**UI hint**: no
+
+### Phase 2: Claim Processor & Output CSV
+**Goal**: A complete sequential pipeline processes all 44 claims by calling the Claude API and writes a valid output.csv with all 14 required columns after each row
+**Depends on**: Phase 1
+**Requirements**: PIPE-05, OUT-01, OUT-02, OUT-03, OUT-04, OUT-05, OUT-06, OUT-07, OUT-08
+**Success Criteria** (what must be TRUE):
+  1. Running `python code/main.py` completes without error and produces an `output.csv` with exactly 44 rows (one per claims.csv row) plus a header
+  2. Every row in output.csv has all 14 columns in the correct order; `evidence_standard_met` and `valid_image` are lowercase strings "true" or "false" (not Python booleans)
+  3. `risk_flags` and `supporting_image_ids` are semicolon-separated strings; rows with no flags contain the literal string "none" and not an empty string
+  4. `claim_status` in every row is exactly one of: supported, contradicted, not_enough_information — no other values appear
+  5. output.csv is written incrementally: if the process is killed partway through, already-processed rows are present and readable in the file
+**Plans**: TBD
+
+### Phase 3: Evaluation, Report & Submission Package
+**Goal**: An evaluation script computes field-level accuracy against sample_claims.csv ground truth, an evaluation_report.md is written with metrics and operational analysis, and the code/ directory is ready for submission
+**Depends on**: Phase 2
+**Requirements**: EVAL-01, EVAL-02, EVAL-03, EVAL-04, EVAL-05, EVAL-06, SUB-01, SUB-02, SUB-03, SUB-04
+**Success Criteria** (what must be TRUE):
+  1. Running `python code/evaluation/main.py` completes without error, prints a field-level accuracy table to stdout, and writes `evaluation/evaluation_report.md`
+  2. The evaluation report contains accuracy scores for at least these fields: claim_status, evidence_standard_met, severity, valid_image, risk_flags (set-match), supporting_image_ids (set-match)
+  3. risk_flags and supporting_image_ids comparisons are order-independent (set equality, not string equality); free-text fields are excluded from exact-match scoring
+  4. The report includes an operational section with: total model calls, total input/output tokens, image count, estimated cost, and measured latency
+  5. The report documents at least two prompt strategies or configurations and compares their field-level accuracy results
+  6. `code/README.md` exists and contains the exact commands needed to run `main.py` and `evaluation/main.py` from a cold start, including how to set `ANTHROPIC_API_KEY`
+**Plans**: TBD
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Data Pipeline & Prompt Engine | 0/TBD | Not started | - |
+| 2. Claim Processor & Output CSV | 0/TBD | Not started | - |
+| 3. Evaluation, Report & Submission Package | 0/TBD | Not started | - |
