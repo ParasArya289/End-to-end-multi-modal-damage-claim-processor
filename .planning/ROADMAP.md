@@ -28,7 +28,13 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Given a claim_object of "car", `get_relevant_rules()` returns only the rules whose `claim_object` is "all" or "car" — not laptop or package rules
   4. `build_system_prompt()` returns a string containing inoculation text against prompt injection and explicit enum definitions for all constrained fields
   5. `build_user_message()` returns a content block list that includes the user history section, the filtered evidence rules, all image blocks, and the task instruction — in the correct order
-**Plans**: TBD
+**Plans**: 5 plans
+Plans:
+- [ ] 01-PLAN-A.md — Subpackage scaffold + data_loader.py (CSV loaders, rule filter, 14-column constant)
+- [ ] 01-PLAN-B.md — image_encoder.py (base64 blocks + [img_N]-labeled multi-image content)
+- [ ] 01-PLAN-C.md — risk_flags.py (deterministic history layer + VLM vocabulary + serializer)
+- [ ] 01-PLAN-D.md — prompt_builder.py (system prompt, inoculation section, tool schema, user message)
+- [ ] 01-PLAN-E.md — pytest suite covering all four modules against real dataset
 **UI hint**: no
 
 ### Phase 2: Claim Processor & Output CSV
@@ -63,6 +69,6 @@ Phases execute in numeric order: 1 → 2 → 3
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Data Pipeline & Prompt Engine | 0/TBD | Not started | - |
+| 1. Data Pipeline & Prompt Engine | 0/5 | Not started | - |
 | 2. Claim Processor & Output CSV | 0/TBD | Not started | - |
 | 3. Evaluation, Report & Submission Package | 0/TBD | Not started | - |
