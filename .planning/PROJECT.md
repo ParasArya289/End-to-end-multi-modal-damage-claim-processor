@@ -87,3 +87,16 @@ This document evolves at phase transitions.
 
 ---
 *Initialized: 2026-06-19*
+
+## Phase 1 Complete — 2026-06-19
+
+Phase 1 (Data Pipeline & Prompt Engine) delivered:
+- `code/pipeline/data_loader.py` — CSV loaders for claims (44 rows), user history (47 users), evidence rules (11 rules)
+- `code/pipeline/image_encoder.py` — base64 image encoding with `[img_N]` labeled content blocks
+- `code/pipeline/risk_flags.py` — two-layer risk flag system (deterministic history layer + VLM vocabulary)
+- `code/pipeline/prompt_builder.py` — system prompt with inoculation, VERDICT_TOOL schema, per-claim user message builder
+- `code/pipeline/tests/` — 81-test suite covering all four modules, 18/18 requirements verified
+
+Next: Phase 2 — Claim Processor & Output CSV
+
+*Last updated: 2026-06-19*
