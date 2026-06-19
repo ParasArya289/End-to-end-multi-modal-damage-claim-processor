@@ -12,7 +12,7 @@ Three tightly scoped phases transform a blank repo into a fully evaluable hackat
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Data Pipeline & Prompt Engine** - Load all CSVs and images; define tool schema and system/user prompt builders — no API calls yet
+- [x] **Phase 1: Data Pipeline & Prompt Engine** - Load all CSVs and images; define tool schema and system/user prompt builders — no API calls yet (completed 2026-06-19)
 - [ ] **Phase 2: Claim Processor & Output CSV** - Wire pipeline into a working end-to-end run that calls Claude and writes output.csv for all 44 claims
 - [ ] **Phase 3: Evaluation, Report & Submission Package** - Evaluate on sample_claims.csv, write evaluation_report.md, and finalize the submission package
 
@@ -69,6 +69,6 @@ Phases execute in numeric order: 1 → 2 → 3
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Data Pipeline & Prompt Engine | 4/5 | In Progress|  |
+| 1. Data Pipeline & Prompt Engine | 5/5 | Complete   | 2026-06-19 |
 | 2. Claim Processor & Output CSV | 0/TBD | Not started | - |
 | 3. Evaluation, Report & Submission Package | 0/TBD | Not started | - |
