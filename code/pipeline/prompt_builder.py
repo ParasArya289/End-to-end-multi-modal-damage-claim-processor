@@ -17,11 +17,23 @@ No anthropic import. No network calls. Pure composition.
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 
 from code.pipeline.data_loader import get_relevant_rules
 from code.pipeline.image_encoder import build_image_blocks
 from code.pipeline.risk_flags import VLM_FLAGS, HISTORY_FLAGS
+
+# ---------------------------------------------------------------------------
+# Field sanitisation — strip prompt-injection patterns from external data
+# ---------------------------------------------------------------------------
+
+def _sanitise_field(value: str) -> str:
+    """Remove lines that start with markdown headings from external string fields."""
+    lines = value.splitlines()
+    cleaned = [ln for ln in lines if not ln.lstrip().startswith("#")]
+    return "\n".join(cleaned)
+
 
 # ---------------------------------------------------------------------------
 # D-08 LOCKED inoculation text — verbatim, separately addressable (D-09)
@@ -272,7 +284,7 @@ def build_user_message(
         rejected = history_row.get("rejected_claim", "0")
         last_90 = history_row.get("last_90_days_claim_count", "0")
         hist_flags = history_row.get("history_flags", "none")
-        hist_summary = history_row.get("history_summary", "")
+        hist_summary = _sanitise_field(history_row.get("history_summary", ""))
         history_text = (
             f"## User History Risk Context\n\n"
             f"This information is provided as background context. It does NOT by itself "
@@ -289,7 +301,7 @@ def build_user_message(
         )
 
     # Append the claim transcript in the history/context block
-    user_claim = claim_row.get("user_claim", "")
+    user_claim = _sanitise_field(claim_row.get("user_claim", ""))
     claim_object = claim_row.get("claim_object", "")
     history_text += (
         f"\n\n## Claim Transcript\n\n"
@@ -312,7 +324,13 @@ def build_user_message(
 
     # ── Blocks 3…N: Labeled image pairs (PIPE-07, image_encoder) ────────────
     image_paths = claim_row.get("image_paths", "")
-    if image_paths:
+    if not image_paths:
+        warnings.warn(
+            f"Claim row for user {claim_row.get('user_id')} has no image_paths. "
+            "Message will contain no image blocks.",
+            stacklevel=2,
+        )
+    else:
         image_blocks = build_image_blocks(image_paths, dataset_dir=dataset_dir)
         blocks.extend(image_blocks)
 
