@@ -63,6 +63,11 @@ def encode_image(path: str, dataset_dir: Path | None = None) -> dict:
             }
     """
     resolved = _resolve_path(path, dataset_dir)
+    if not resolved.exists():
+        raise FileNotFoundError(
+            f"Image not found: {path!r} resolved to {resolved}. "
+            "Verify the image_paths column in claims.csv and that images are present."
+        )
     suffix = resolved.suffix.lower()
     media_type = _MEDIA_TYPE_MAP.get(suffix, "image/jpeg")
     data = base64.standard_b64encode(resolved.read_bytes()).decode("utf-8")
@@ -113,17 +118,26 @@ def build_image_blocks(
 # ---------------------------------------------------------------------------
 
 def _resolve_path(path: str, dataset_dir: Path | None) -> Path:
-    """Resolve an image path to an absolute Path, checking existence.
+    """Resolve an image path to an absolute Path, enforcing dataset containment.
 
-    Priority:
-    1. If ``path`` is absolute and exists, use it directly.
-    2. If ``path`` as given (relative to cwd) exists, use it directly.
-    3. Resolve under ``dataset_dir`` (default ``_DEFAULT_DATASET_DIR``).
+    Relative paths are always resolved under ``dataset_dir``. Absolute paths
+    must already be inside ``dataset_dir``. CWD-relative resolution is not
+    allowed — it is a path-traversal vector when ``path`` comes from user data.
     """
     p = Path(path)
-    if p.is_absolute() and p.exists():
-        return p
-    if p.exists():
-        return p.resolve()
     root = dataset_dir if dataset_dir is not None else _DEFAULT_DATASET_DIR
-    return (root / path).resolve()
+
+    if p.is_absolute():
+        resolved = p.resolve()
+    else:
+        resolved = (root / path).resolve()
+
+    # Enforce containment — resolved path must be inside dataset root.
+    try:
+        resolved.relative_to(root.resolve())
+    except ValueError:
+        raise ValueError(
+            f"Image path {path!r} resolves outside the dataset directory "
+            f"({root}). Path traversal is not allowed."
+        )
+    return resolved
