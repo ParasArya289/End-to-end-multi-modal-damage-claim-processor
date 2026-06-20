@@ -55,9 +55,15 @@ def load_claims(path: Path | str | None = None) -> list[dict]:
         Expected to yield 44 rows from the standard dataset.
     """
     resolved = Path(path) if path is not None else _DEFAULT_CLAIMS
-    with open(resolved, newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        return list(reader)
+    try:
+        with open(resolved, newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            return list(reader)
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(
+            f"load_claims: dataset file not found at {resolved}. "
+            "Check DATASET_DIR or pass an explicit path."
+        ) from exc
 
 
 def load_user_history(path: Path | str | None = None) -> dict:
@@ -70,9 +76,24 @@ def load_user_history(path: Path | str | None = None) -> dict:
         Dict mapping user_id -> row dict. Includes all history columns.
     """
     resolved = Path(path) if path is not None else _DEFAULT_USER_HISTORY
-    with open(resolved, newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        return {row["user_id"]: row for row in reader}
+    try:
+        with open(resolved, newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            result: dict = {}
+            for row in reader:
+                uid = row["user_id"]
+                if uid in result:
+                    raise ValueError(
+                        f"Duplicate user_id {uid!r} in {resolved}. "
+                        "History file must have unique user_id values."
+                    )
+                result[uid] = row
+            return result
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(
+            f"load_user_history: dataset file not found at {resolved}. "
+            "Check DATASET_DIR or pass an explicit path."
+        ) from exc
 
 
 def load_evidence_rules(path: Path | str | None = None) -> list[dict]:
@@ -86,9 +107,15 @@ def load_evidence_rules(path: Path | str | None = None) -> list[dict]:
         minimum_image_evidence. Expected to yield 11 rows.
     """
     resolved = Path(path) if path is not None else _DEFAULT_EVIDENCE_REQUIREMENTS
-    with open(resolved, newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        return list(reader)
+    try:
+        with open(resolved, newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            return list(reader)
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(
+            f"load_evidence_rules: dataset file not found at {resolved}. "
+            "Check DATASET_DIR or pass an explicit path."
+        ) from exc
 
 
 def get_relevant_rules(rules: list[dict], claim_object: str) -> list[dict]:
