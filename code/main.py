@@ -386,81 +386,77 @@ def main() -> None:
         max_retries=0,
     )
 
-    # Open output files
+    # Open output files — context managers guarantee close() on any exit path
     csv_mode = "a" if resume_count > 0 else "w"
-    csv_file = open(output_path, csv_mode, newline="", encoding="utf-8")
-    writer = csv.DictWriter(csv_file, fieldnames=OUTPUT_COLUMNS, extrasaction="ignore")
-    if resume_count == 0:
-        writer.writeheader()
+    with (
+        open(output_path, csv_mode, newline="", encoding="utf-8") as csv_file,
+        open(log_path, "a", encoding="utf-8") as jsonl_file,
+    ):
+        writer = csv.DictWriter(csv_file, fieldnames=OUTPUT_COLUMNS, extrasaction="ignore")
+        if resume_count == 0:
+            writer.writeheader()
 
-    # JSONL log is always opened in append mode (Pitfall 3)
-    jsonl_file = open(log_path, "a", encoding="utf-8")
+        try:
+            for i, claim_row in enumerate(claims_to_process):
+                row_index = resume_count + i + 1  # 1-based row index
 
-    try:
-        for i, claim_row in enumerate(claims_to_process):
-            row_index = resume_count + i + 1  # 1-based row index
+                # Gather per-claim context
+                user_id = claim_row["user_id"]
+                history_row = history.get(user_id, {})
+                history_flags = get_history_risk_flags(user_id, history)
+                relevant_rules = get_relevant_rules(rules, claim_row["claim_object"])
 
-            # Gather per-claim context
-            user_id = claim_row["user_id"]
-            history_row = history.get(user_id, {})
-            history_flags = get_history_risk_flags(user_id, history)
-            relevant_rules = get_relevant_rules(rules, claim_row["claim_object"])
+                # Call API with retry (D-01/D-02/D-03)
+                raw, latency_ms, error, input_tokens, output_tokens = call_claude(
+                    client, claim_row, history_row, relevant_rules
+                )
 
-            # Call API with retry (D-01/D-02/D-03)
-            raw, latency_ms, error, input_tokens, output_tokens = call_claude(
-                client, claim_row, history_row, relevant_rules
-            )
+                # Normalize response (or produce sentinel on failure)
+                if error:
+                    normalized = make_sentinel_row(error)
+                    input_tokens = 0
+                    output_tokens = 0
+                else:
+                    normalized = normalize_verdict(raw, history_flags)
 
-            # Normalize response (or produce sentinel on failure)
-            if error:
-                normalized = make_sentinel_row(error)
-                input_tokens = 0
-                output_tokens = 0
-            else:
-                normalized = normalize_verdict(raw, history_flags)
+                # Assemble the output row (preserve 4 original columns + 10 normalized)
+                output_row = {
+                    **{k: claim_row[k] for k in ["user_id", "image_paths", "user_claim", "claim_object"]},
+                    **normalized,
+                }
 
-            # Assemble the output row (preserve 4 original columns + 10 normalized)
-            output_row = {
-                **{k: claim_row[k] for k in ["user_id", "image_paths", "user_claim", "claim_object"]},
-                **normalized,
-            }
+                # Write CSV row and flush immediately (PIPE-07, SUB-03)
+                writer.writerow(output_row)
+                csv_file.flush()
 
-            # Write CSV row and flush immediately (PIPE-07, SUB-03)
-            writer.writerow(output_row)
-            csv_file.flush()
+                # Write JSONL log line (D-08)
+                log_entry = {
+                    "row_index": row_index,
+                    "user_id": user_id,
+                    "claim_status": output_row["claim_status"],
+                    "latency_ms": latency_ms,
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "error": error,
+                }
+                jsonl_file.write(json.dumps(log_entry) + "\n")
+                jsonl_file.flush()
 
-            # Write JSONL log line (D-08)
-            log_entry = {
-                "row_index": row_index,
-                "user_id": user_id,
-                "claim_status": output_row["claim_status"],
-                "latency_ms": latency_ms,
-                "input_tokens": input_tokens,
-                "output_tokens": output_tokens,
-                "error": error,
-            }
-            jsonl_file.write(json.dumps(log_entry) + "\n")
-            jsonl_file.flush()
+                # Per-row stdout progress line (D-07)
+                print(
+                    f"[{row_index}/{total}] {user_id} -> {output_row['claim_status']}"
+                    f" ({latency_ms / 1000:.1f}s)",
+                    flush=True,
+                )
 
-            # Per-row stdout progress line (D-07)
-            print(
-                f"[{row_index}/{total}] {user_id} -> {output_row['claim_status']}"
-                f" ({latency_ms / 1000:.1f}s)",
-                flush=True,
-            )
+                # 1s delay between rows, but not after the last row (PIPE-07)
+                if i < len(claims_to_process) - 1:
+                    time.sleep(1)
 
-            # 1s delay between rows, but not after the last row (PIPE-07)
-            if i < len(claims_to_process) - 1:
-                time.sleep(1)
-
-    except KeyboardInterrupt:
-        print("\nInterrupted. Progress saved.", flush=True)
-        csv_file.close()
-        jsonl_file.close()
-        sys.exit(0)
-
-    csv_file.close()
-    jsonl_file.close()
+        except KeyboardInterrupt:
+            print("\nInterrupted. Progress saved.", flush=True)
+            sys.exit(0)
+    # csv_file and jsonl_file are closed here unconditionally by context managers
 
     total_written = resume_count + len(claims_to_process)
     print(f"Done. Wrote {total_written} rows to {output_path}")
