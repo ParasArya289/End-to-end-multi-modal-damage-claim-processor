@@ -47,7 +47,10 @@ Plans:
   3. `risk_flags` and `supporting_image_ids` are semicolon-separated strings; rows with no flags contain the literal string "none" and not an empty string
   4. `claim_status` in every row is exactly one of: supported, contradicted, not_enough_information — no other values appear
   5. output.csv is written incrementally: if the process is killed partway through, already-processed rows are present and readable in the file
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 02-01-PLAN.md — code/main.py: helpers (coerce_bool, coerce_enum, normalize_verdict, make_sentinel_row, count_existing_rows) + call_claude (retry/sentinel) + main loop (CLI, auto-resume, CSV+JSONL write)
+- [ ] 02-02-PLAN.md — test_claim_processor.py: unit tests for all helper functions (bool coercion, enum fallback, sentinel, auto-resume, VLM filtering, history merge)
 
 ### Phase 3: Evaluation, Report & Submission Package
 **Goal**: An evaluation script computes field-level accuracy against sample_claims.csv ground truth, an evaluation_report.md is written with metrics and operational analysis, and the code/ directory is ready for submission
@@ -70,5 +73,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Data Pipeline & Prompt Engine | 5/5 | Complete   | 2026-06-19 |
-| 2. Claim Processor & Output CSV | 0/TBD | Not started | - |
+| 2. Claim Processor & Output CSV | 0/2 | Not started | - |
 | 3. Evaluation, Report & Submission Package | 0/TBD | Not started | - |
