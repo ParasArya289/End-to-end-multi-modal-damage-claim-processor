@@ -13,7 +13,7 @@ Three tightly scoped phases transform a blank repo into a fully evaluable hackat
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Data Pipeline & Prompt Engine** - Load all CSVs and images; define tool schema and system/user prompt builders — no API calls yet (completed 2026-06-19)
-- [ ] **Phase 2: Claim Processor & Output CSV** - Wire pipeline into a working end-to-end run that calls Claude and writes output.csv for all 44 claims
+- [x] **Phase 2: Claim Processor & Output CSV** - Wire pipeline into a working end-to-end run that calls Claude and writes output.csv for all 44 claims (completed 2026-06-21)
 - [ ] **Phase 3: Evaluation, Report & Submission Package** - Evaluate on sample_claims.csv, write evaluation_report.md, and finalize the submission package
 
 ## Phase Details
@@ -50,7 +50,7 @@ Plans:
 **Plans**: 2 plans
 Plans:
 - [x] 02-01-PLAN.md — code/main.py: helpers (coerce_bool, coerce_enum, normalize_verdict, make_sentinel_row, count_existing_rows) + call_claude (retry/sentinel) + main loop (CLI, auto-resume, CSV+JSONL write)
-- [ ] 02-02-PLAN.md — test_claim_processor.py: unit tests for all helper functions (bool coercion, enum fallback, sentinel, auto-resume, VLM filtering, history merge)
+- [x] 02-02-PLAN.md — test_claim_processor.py: unit tests for all helper functions (bool coercion, enum fallback, sentinel, auto-resume, VLM filtering, history merge)
 
 ### Phase 3: Evaluation, Report & Submission Package
 **Goal**: An evaluation script computes field-level accuracy against sample_claims.csv ground truth, an evaluation_report.md is written with metrics and operational analysis, and the code/ directory is ready for submission
@@ -73,5 +73,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Data Pipeline & Prompt Engine | 5/5 | Complete   | 2026-06-19 |
-| 2. Claim Processor & Output CSV | 1/2 | In Progress|  |
+| 2. Claim Processor & Output CSV | 2/2 | Complete   | 2026-06-21 |
 | 3. Evaluation, Report & Submission Package | 0/TBD | Not started | - |
