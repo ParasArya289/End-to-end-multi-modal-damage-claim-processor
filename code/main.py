@@ -22,6 +22,13 @@ import time
 import argparse
 from pathlib import Path
 
+# Ensure the repo root is on sys.path so `code.pipeline` resolves when this
+# file is executed directly as `python code/main.py` from any working directory.
+_THIS_FILE = Path(__file__).resolve()
+_REPO_ROOT_BOOTSTRAP = _THIS_FILE.parent.parent
+if str(_REPO_ROOT_BOOTSTRAP) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT_BOOTSTRAP))
+
 import anthropic
 
 from code.pipeline.data_loader import (
