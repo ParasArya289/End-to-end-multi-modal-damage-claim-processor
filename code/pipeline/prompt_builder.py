@@ -19,6 +19,9 @@ from __future__ import annotations
 
 import warnings
 from pathlib import Path
+from typing import Literal, List
+
+from pydantic import BaseModel
 
 from code.pipeline.data_loader import get_relevant_rules
 from code.pipeline.image_encoder import build_image_blocks
@@ -242,6 +245,32 @@ VERDICT_TOOL: dict = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------------------
+# ClaimVerdict Pydantic model (D-04/D-05)
+# ---------------------------------------------------------------------------
+
+class ClaimVerdict(BaseModel):
+    """Pydantic model for Gemini response_schema structured output (D-04/D-05).
+
+    All fields are required — do not add Field(default=...) to any field
+    (SDK bug #699).
+    """
+
+    evidence_standard_met: Literal["true", "false"]
+    evidence_standard_met_reason: str
+    risk_flags: List[str]
+    issue_type: Literal[
+        "dent", "scratch", "crack", "glass_shatter", "broken_part", "missing_part",
+        "torn_packaging", "crushed_packaging", "water_damage", "stain", "none", "unknown"
+    ]
+    object_part: str
+    claim_status: Literal["supported", "contradicted", "not_enough_information"]
+    claim_status_justification: str
+    supporting_image_ids: List[str]
+    valid_image: Literal["true", "false"]
+    severity: Literal["none", "low", "medium", "high", "unknown"]
 
 
 # ---------------------------------------------------------------------------

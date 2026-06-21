@@ -113,6 +113,51 @@ def build_image_blocks(
     return blocks
 
 
+def build_gemini_image_parts(
+    image_paths: "str | list[str]",
+    dataset_dir: Path | None = None,
+) -> list:
+    """Build a flat list of labeled text + image Parts for the Gemini API (D-07/D-08/D-09).
+
+    For each image, emits two Parts in order:
+      1. types.Part.from_text(text="[<stem>]")  — label Part (D-09)
+      2. types.Part.from_bytes(data=<bytes>, mime_type=<mime>)  — image Part (D-08)
+
+    Args:
+        image_paths: Semicolon-separated string or pre-split list of relative paths
+                     from the dataset root (same format as build_image_blocks()).
+        dataset_dir: Optional dataset root override (for tests).
+
+    Returns:
+        Flat ordered list of types.Part objects, length == 2 * N images.
+
+    Raises:
+        FileNotFoundError: If any resolved image path does not exist on disk.
+    """
+    from google.genai import types as genai_types
+
+    if isinstance(image_paths, str):
+        paths = [p.strip() for p in image_paths.split(";") if p.strip()]
+    else:
+        paths = [p.strip() for p in image_paths if p.strip()]
+
+    parts = []
+    for path in paths:
+        stem = image_id(path)
+        label = f"[{stem}]"
+        parts.append(genai_types.Part.from_text(text=label))
+        resolved = _resolve_path(path, dataset_dir)
+        if not resolved.exists():
+            raise FileNotFoundError(
+                f"Image not found: {path!r} resolved to {resolved}. "
+                "Verify the image_paths column in claims.csv and that images are present."
+            )
+        mime = _MEDIA_TYPE_MAP.get(resolved.suffix.lower(), "image/jpeg")
+        raw_bytes = resolved.read_bytes()
+        parts.append(genai_types.Part.from_bytes(data=raw_bytes, mime_type=mime))
+    return parts
+
+
 # ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
