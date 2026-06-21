@@ -15,6 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Data Pipeline & Prompt Engine** - Load all CSVs and images; define tool schema and system/user prompt builders — no API calls yet (completed 2026-06-19)
 - [x] **Phase 2: Claim Processor & Output CSV** - Wire pipeline into a working end-to-end run that calls Claude and writes output.csv for all 44 claims (completed 2026-06-21)
 - [ ] **Phase 3: Evaluation, Report & Submission Package** - Evaluate on sample_claims.csv, write evaluation_report.md, and finalize the submission package
+- [ ] **Phase 4: Gemini Migration** - Switch LLM backend from Anthropic Claude to Google Gemini Flash 2.0
 
 ## Phase Details
 
@@ -65,13 +66,25 @@ Plans:
   6. `code/README.md` exists and contains the exact commands needed to run `main.py` and `evaluation/main.py` from a cold start, including how to set `ANTHROPIC_API_KEY`
 **Plans**: TBD
 
+### Phase 4: Gemini Migration: Switch LLM Backend from Anthropic Claude to Google Gemini Flash 2.0
+**Goal**: The full 44-claim pipeline runs and writes a valid output.csv using Google Gemini Flash 2.0 as the LLM backend, without any Anthropic API key
+**Depends on**: Phase 2
+**Requirements**: D-01 through D-11 (see 04-CONTEXT.md)
+**Plans**: 3 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — ClaimVerdict Pydantic model (prompt_builder.py) + build_gemini_image_parts() (image_encoder.py) + requirements.txt swap (anthropic → google-genai)
+- [ ] 04-02-PLAN.md — Migrate code/main.py: call_gemini(), genai.Client init, TRANSIENT_ERRORS, response.parsed, token fields, remove all anthropic references
+- [ ] 04-03-PLAN.md — Tests for build_gemini_image_parts() + update README.md to document GOOGLE_API_KEY
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3
+Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Data Pipeline & Prompt Engine | 5/5 | Complete   | 2026-06-19 |
 | 2. Claim Processor & Output CSV | 2/2 | Complete   | 2026-06-21 |
 | 3. Evaluation, Report & Submission Package | 0/TBD | Not started | - |
+| 4. Gemini Migration | 0/3 | Not started | - |
