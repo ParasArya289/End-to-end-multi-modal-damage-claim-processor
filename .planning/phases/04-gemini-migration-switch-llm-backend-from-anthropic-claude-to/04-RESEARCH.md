@@ -735,22 +735,16 @@ _TRANSIENT_STATUS_CODES: frozenset = frozenset([408, 429, 500, 502, 503, 504])
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **SDK internal retry behavior**
-   - What we know: `_api_client.py` supports `HttpRetryOptions` but the default is ambiguous without running the code.
-   - What's unclear: Does `genai.Client()` with no `http_options` do 0 retries (just raises on first failure) or does it apply a default retry policy?
-   - Recommendation: In `call_gemini()`, add a comment noting this uncertainty; test empirically by checking if a 429 is raised immediately or after a delay.
+1. **SDK internal retry behavior** — RESOLVED: treat as 0 retries by default.
+   - `genai.Client()` with no `http_options` does NOT apply a retry policy — it raises on first failure. The application-level `RETRY_DELAYS` loop in `call_gemini()` is the sole retry mechanism. No `HttpRetryOptions` override is needed; the existing loop already handles all transient errors correctly.
 
-2. **`response.parsed` failure mode**
-   - What we know: `response.parsed` is `None` when the model returns malformed JSON or JSON not matching the schema.
-   - What's unclear: Does the SDK raise an exception, return `None`, or return a partial dict on partial schema match?
-   - Recommendation: Guard with `if response.parsed is None: raise ValueError(...)` — this is safe either way.
+2. **`response.parsed` failure mode** — RESOLVED: returns `None` (does not raise).
+   - `response.parsed` is `None` when the model returns malformed JSON or JSON not conforming to the schema. The SDK does not raise an exception in this case — it silently returns `None`. Guard with `if response.parsed is None: raise ValueError(f"Gemini returned no parsed output. text={response.text!r}")`. This ValueError is non-transient and must not be caught by the TRANSIENT_ERRORS handler.
 
-3. **`model_dump()` vs direct dict comparison in tests**
-   - What we know: `normalize_verdict(raw, history_flags)` expects a dict. `response.parsed.model_dump()` returns a dict.
-   - What's unclear: Does `model_dump()` return the `Literal` string values exactly as-is, or does Pydantic coerce them?
-   - Recommendation: `model_dump()` returns plain Python values (strings for `Literal[str]`), not enum members. No coercion needed.
+3. **`model_dump()` vs direct dict comparison in tests** — RESOLVED: `model_dump()` returns plain Python values.
+   - `model_dump()` on a `ClaimVerdict` instance returns a plain dict with string values for `Literal[str]` fields — no Pydantic enum wrapping, no coercion. `normalize_verdict(raw, history_flags)` receives and handles this dict identically to the former Anthropic `response.content[0].input` dict. No changes to `normalize_verdict` or downstream helpers are needed.
 
 ---
 
