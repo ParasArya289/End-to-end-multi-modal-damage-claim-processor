@@ -108,6 +108,16 @@ cd hackerrank-orchestrate-june26
 
 You are free to use any language or runtime. Python, JavaScript, and TypeScript are all reasonable choices.
 
+Set your Google AI API key before running the solution:
+
+```bash
+cp .env.example .env
+# Edit .env and set GOOGLE_API_KEY=<your Gemini API key>
+export GOOGLE_API_KEY=<your key>
+```
+
+The solution uses Google Gemini (`gemini-2.0-flash`) for multimodal claim verification.
+
 ---
 
 ## Evaluation
