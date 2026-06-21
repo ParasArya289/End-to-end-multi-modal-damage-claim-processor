@@ -346,3 +346,16 @@ class TestNormalizeVerdict:
         raw = _make_raw(risk_flags=[])
         result = normalize_verdict(raw, history_flags=[])
         assert result["risk_flags"] == "none"
+
+    def test_risk_flags_as_semicolon_string_parsed(self):
+        """Guards line 183-184: string risk_flags is split on semicolon.
+
+        If the SDK or tool-use response delivers risk_flags as a semicolon-delimited
+        string instead of a list, the string branch must split it and then filter
+        the resulting tokens through VLM_FLAGS — passing valid flags and discarding
+        hallucinated ones.
+        """
+        raw = _make_raw(risk_flags="blurry_image;hallucinated_xyz")
+        result = normalize_verdict(raw, history_flags=[])
+        assert "blurry_image" in result["risk_flags"]
+        assert "hallucinated_xyz" not in result["risk_flags"]
