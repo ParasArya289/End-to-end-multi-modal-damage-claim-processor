@@ -283,7 +283,7 @@ def build_user_message(
         accepted = history_row.get("accept_claim", "0")
         rejected = history_row.get("rejected_claim", "0")
         last_90 = history_row.get("last_90_days_claim_count", "0")
-        hist_flags = history_row.get("history_flags", "none")
+        hist_flags = _sanitise_field(history_row.get("history_flags", "none"))
         hist_summary = _sanitise_field(history_row.get("history_summary", ""))
         history_text = (
             f"## User History Risk Context\n\n"
@@ -302,7 +302,7 @@ def build_user_message(
 
     # Append the claim transcript in the history/context block
     user_claim = _sanitise_field(claim_row.get("user_claim", ""))
-    claim_object = claim_row.get("claim_object", "")
+    claim_object = _sanitise_field(claim_row.get("claim_object", ""))
     history_text += (
         f"\n\n## Claim Transcript\n\n"
         f"Claim object: {claim_object}\n\n"
