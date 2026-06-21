@@ -175,7 +175,7 @@ VERDICT_TOOL: dict = {
                 "type": "array",
                 "items": {
                     "type": "string",
-                    "enum": _ALL_RISK_FLAGS_LIST,
+                    "enum": _VLM_FLAGS_LIST,
                 },
                 "description": (
                     "Image-grounded risk flags assigned based on visual evidence. "
