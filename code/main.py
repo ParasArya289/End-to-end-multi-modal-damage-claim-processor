@@ -97,6 +97,10 @@ def count_existing_rows(output_path: Path) -> int:
     - If the header row does not match OUTPUT_COLUMNS: prints a warning and
       returns 0 (causing main() to overwrite the file).
 
+    Uses csv.reader so that rows with embedded newlines in quoted fields
+    (e.g., multi-line chat transcripts in user_claim) are counted correctly
+    as a single logical row rather than multiple physical lines.
+
     Args:
         output_path: Path to output.csv.
 
@@ -104,24 +108,21 @@ def count_existing_rows(output_path: Path) -> int:
         Number of data rows already written (non-negative integer).
     """
     try:
-        text = output_path.read_text(encoding="utf-8")
+        with open(output_path, newline="", encoding="utf-8") as f:
+            reader = csv.reader(f)
+            try:
+                header = next(reader)
+            except StopIteration:
+                return 0
+            if [col.strip() for col in header] != OUTPUT_COLUMNS:
+                print(
+                    "[WARNING] output.csv header mismatch — overwriting.",
+                    flush=True,
+                )
+                return 0
+            return sum(1 for _ in reader)
     except FileNotFoundError:
         return 0
-
-    lines = [ln for ln in text.splitlines() if ln.strip()]
-    if not lines:
-        return 0
-
-    # Validate the header row against OUTPUT_COLUMNS
-    header_parts = [col.strip().strip('"') for col in lines[0].split(",")]
-    if header_parts != OUTPUT_COLUMNS:
-        print(
-            "[WARNING] output.csv header mismatch — overwriting.",
-            flush=True,
-        )
-        return 0
-
-    return max(0, len(lines) - 1)
 
 
 def coerce_bool(value) -> str:
