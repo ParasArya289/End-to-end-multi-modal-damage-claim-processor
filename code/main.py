@@ -318,14 +318,8 @@ def call_claude(
                 time.sleep(delay)
             continue
 
-        except (anthropic.BadRequestError, anthropic.AuthenticationError):
+        except (anthropic.BadRequestError, anthropic.AuthenticationError, ValueError):
             raise
-
-        except Exception as exc:
-            last_exc = exc
-            if attempt < len(RETRY_DELAYS) - 1:
-                time.sleep(delay)
-            continue
 
     # All retries exhausted — return error tuple
     return (None, 0, str(last_exc), 0, 0)
