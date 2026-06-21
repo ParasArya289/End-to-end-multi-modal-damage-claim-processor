@@ -8,9 +8,9 @@
 - [ ] **PIPE-02**: System loads images from local filesystem paths (base64-encoded for API), supporting 1–3 images per claim (semicolon-separated paths)
 - [ ] **PIPE-03**: System loads `dataset/user_history.csv` into a dict keyed by user_id for O(1) lookup
 - [ ] **PIPE-04**: System loads `dataset/evidence_requirements.csv` and filters applicable rules by `claim_object`
-- [ ] **PIPE-05**: Each claim is processed with a single Claude (claude-sonnet-4-6) vision API call with all images batched
+- [x] **PIPE-05**: Each claim is processed with a single Claude (claude-sonnet-4-6) vision API call with all images batched
 - [ ] **PIPE-06**: Images are labeled in the prompt (e.g., "Image 1 (img_1): ...") so the model can reference them by ID
-- [ ] **PIPE-07**: Sequential processing with ~1s delay between calls; incremental CSV writes after each row
+- [x] **PIPE-07**: Sequential processing with ~1s delay between calls; incremental CSV writes after each row
 - [ ] **PIPE-08**: System handles non-English claim transcripts (Hindi/Hinglish, Spanish, mixed) — all output fields in English
 
 ### PROMPT — Structured Output
@@ -32,14 +32,14 @@
 
 ### OUTPUT — Schema Compliance
 
-- [ ] **OUT-01**: `evidence_standard_met` is `"true"` or `"false"` (lowercase string, not Python bool)
-- [ ] **OUT-02**: `valid_image` is `"true"` or `"false"` (lowercase string)
-- [ ] **OUT-03**: `supporting_image_ids` is semicolon-separated image IDs (filename without extension) or `"none"`
-- [ ] **OUT-04**: `claim_status` is exactly one of: `supported`, `contradicted`, `not_enough_information`
-- [ ] **OUT-05**: `issue_type` from allowed list: `dent`, `scratch`, `crack`, `glass_shatter`, `broken_part`, `missing_part`, `torn_packaging`, `crushed_packaging`, `water_damage`, `stain`, `none`, `unknown`
-- [ ] **OUT-06**: `object_part` from per-object allowed list; falls back to `unknown`
-- [ ] **OUT-07**: `severity` from: `none`, `low`, `medium`, `high`, `unknown`
-- [ ] **OUT-08**: Output CSV preserves original `user_id`, `image_paths`, `user_claim`, `claim_object` columns
+- [x] **OUT-01**: `evidence_standard_met` is `"true"` or `"false"` (lowercase string, not Python bool)
+- [x] **OUT-02**: `valid_image` is `"true"` or `"false"` (lowercase string)
+- [x] **OUT-03**: `supporting_image_ids` is semicolon-separated image IDs (filename without extension) or `"none"`
+- [x] **OUT-04**: `claim_status` is exactly one of: `supported`, `contradicted`, `not_enough_information`
+- [x] **OUT-05**: `issue_type` from allowed list: `dent`, `scratch`, `crack`, `glass_shatter`, `broken_part`, `missing_part`, `torn_packaging`, `crushed_packaging`, `water_damage`, `stain`, `none`, `unknown`
+- [x] **OUT-06**: `object_part` from per-object allowed list; falls back to `unknown`
+- [x] **OUT-07**: `severity` from: `none`, `low`, `medium`, `high`, `unknown`
+- [x] **OUT-08**: Output CSV preserves original `user_id`, `image_paths`, `user_claim`, `claim_object` columns
 
 ### EVALUATION — Sample Claims Assessment
 
@@ -79,9 +79,9 @@
 | PIPE-02 | Phase 1: Data Pipeline & Prompt Engine | Pending |
 | PIPE-03 | Phase 1: Data Pipeline & Prompt Engine | Pending |
 | PIPE-04 | Phase 1: Data Pipeline & Prompt Engine | Pending |
-| PIPE-05 | Phase 2: Claim Processor & Output CSV | Pending |
+| PIPE-05 | Phase 2: Claim Processor & Output CSV | Complete |
 | PIPE-06 | Phase 1: Data Pipeline & Prompt Engine | Pending |
-| PIPE-07 | Phase 1: Data Pipeline & Prompt Engine | Pending |
+| PIPE-07 | Phase 1: Data Pipeline & Prompt Engine | Complete |
 | PIPE-08 | Phase 1: Data Pipeline & Prompt Engine | Pending |
 | PROMPT-01 | Phase 1: Data Pipeline & Prompt Engine | Pending |
 | PROMPT-02 | Phase 1: Data Pipeline & Prompt Engine | Pending |
@@ -94,14 +94,14 @@
 | RISK-02 | Phase 1: Data Pipeline & Prompt Engine | Pending |
 | RISK-03 | Phase 1: Data Pipeline & Prompt Engine | Pending |
 | RISK-04 | Phase 1: Data Pipeline & Prompt Engine | Pending |
-| OUT-01 | Phase 2: Claim Processor & Output CSV | Pending |
-| OUT-02 | Phase 2: Claim Processor & Output CSV | Pending |
-| OUT-03 | Phase 2: Claim Processor & Output CSV | Pending |
-| OUT-04 | Phase 2: Claim Processor & Output CSV | Pending |
-| OUT-05 | Phase 2: Claim Processor & Output CSV | Pending |
-| OUT-06 | Phase 2: Claim Processor & Output CSV | Pending |
-| OUT-07 | Phase 2: Claim Processor & Output CSV | Pending |
-| OUT-08 | Phase 2: Claim Processor & Output CSV | Pending |
+| OUT-01 | Phase 2: Claim Processor & Output CSV | Complete |
+| OUT-02 | Phase 2: Claim Processor & Output CSV | Complete |
+| OUT-03 | Phase 2: Claim Processor & Output CSV | Complete |
+| OUT-04 | Phase 2: Claim Processor & Output CSV | Complete |
+| OUT-05 | Phase 2: Claim Processor & Output CSV | Complete |
+| OUT-06 | Phase 2: Claim Processor & Output CSV | Complete |
+| OUT-07 | Phase 2: Claim Processor & Output CSV | Complete |
+| OUT-08 | Phase 2: Claim Processor & Output CSV | Complete |
 | EVAL-01 | Phase 3: Evaluation, Report & Submission Package | Pending |
 | EVAL-02 | Phase 3: Evaluation, Report & Submission Package | Pending |
 | EVAL-03 | Phase 3: Evaluation, Report & Submission Package | Pending |
