@@ -16,6 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Claim Processor & Output CSV** - Wire pipeline into a working end-to-end run that calls Claude and writes output.csv for all 44 claims (completed 2026-06-21)
 - [ ] **Phase 3: Evaluation, Report & Submission Package** - Evaluate on sample_claims.csv, write evaluation_report.md, and finalize the submission package
 - [ ] **Phase 4: Gemini Migration** - Switch LLM backend from Anthropic Claude to Google Gemini Flash 2.0
+- [ ] **Phase 5: Gemini + Local LLM Setup** - Add a unified LLM provider abstraction (GeminiProvider + OllamaProvider) selectable via LLM_BACKEND env var so the pipeline can run against either Google Gemini Flash 2.0 or a local Ollama model (llama3/mistral) without code changes
 
 ## Phase Details
 
@@ -77,10 +78,28 @@ Plans:
 - [ ] 04-02-PLAN.md — Migrate code/main.py: call_gemini(), genai.Client init, TRANSIENT_ERRORS, response.parsed, token fields, remove all anthropic references
 - [ ] 04-03-PLAN.md — Tests for build_gemini_image_parts() + update README.md to document GOOGLE_API_KEY
 
+### Phase 5: Gemini + Local LLM Setup
+**Goal**: A unified LLM provider abstraction sits between main.py and the model backends; setting LLM_BACKEND=gemini (default) calls Gemini Flash 2.0 as before, and setting LLM_BACKEND=ollama routes through the Ollama HTTP API so the full 44-claim pipeline runs locally without any cloud API key
+**Depends on**: Phase 4
+**Requirements**: PROV-01, PROV-02, PROV-03, PROV-04, PROV-05, PROV-06
+**Success Criteria** (what must be TRUE):
+  1. `code/pipeline/provider.py` exports a `get_provider(backend: str)` factory that returns either `GeminiProvider` or `OllamaProvider`; both implement the same `generate(claim_row, history_row, relevant_rules) -> tuple` interface (same 5-tuple contract as the current `call_gemini` return)
+  2. `GeminiProvider` wraps the existing `call_gemini` logic verbatim — `python code/main.py` with `LLM_BACKEND=gemini` (or unset) produces identical output.csv to Phase 4
+  3. `OllamaProvider` calls `POST http://localhost:11434/api/generate` with `model` read from `OLLAMA_MODEL` env var (default `llama3`), sends the same system prompt and user message text (images omitted — Ollama text-only), and parses the JSON response into the same 5-tuple
+  4. `code/main.py` reads `LLM_BACKEND` from env at startup and selects the provider via `get_provider()`; `call_gemini` is no longer called directly from `main()`
+  5. `pytest code/tests/test_provider.py -x` passes: at minimum, unit tests cover provider factory selection, OllamaProvider request construction (mocked HTTP), and GeminiProvider passthrough
+  6. `code/README.md` documents the `LLM_BACKEND`, `OLLAMA_MODEL`, and `OLLAMA_BASE_URL` env vars and gives a one-line Ollama quick-start command (`ollama run llama3`)
+**Plans**: 3 plans
+Plans:
+- [ ] 05-01-PLAN.md — code/pipeline/provider.py: BaseProvider ABC, GeminiProvider (wraps call_gemini), OllamaProvider (httpx POST to Ollama /api/generate, text-only, JSON parse)
+- [ ] 05-02-PLAN.md — Wire provider into code/main.py: read LLM_BACKEND env var, call get_provider(), replace direct call_gemini() call with provider.generate(); add OLLAMA_BASE_URL + OLLAMA_MODEL env var reads
+- [ ] 05-03-PLAN.md — code/tests/test_provider.py: unit tests for factory, OllamaProvider (mocked httpx), GeminiProvider passthrough; update code/README.md with local LLM setup section
+**UI hint**: no
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -88,3 +107,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 2. Claim Processor & Output CSV | 2/2 | Complete   | 2026-06-21 |
 | 3. Evaluation, Report & Submission Package | 0/TBD | Not started | - |
 | 4. Gemini Migration | 0/3 | Not started | - |
+| 5. Gemini + Local LLM Setup | 0/3 | Not started | - |
