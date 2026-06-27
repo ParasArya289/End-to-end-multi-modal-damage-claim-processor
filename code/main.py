@@ -29,10 +29,8 @@ _REPO_ROOT_BOOTSTRAP = _THIS_FILE.parent.parent
 if str(_REPO_ROOT_BOOTSTRAP) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT_BOOTSTRAP))
 
-from google import genai
-from google.genai import types as genai_types
-from google.genai import errors as genai_errors
-import httpx
+from dotenv import load_dotenv
+load_dotenv()
 
 from code.pipeline.data_loader import (
     load_claims,
@@ -41,9 +39,8 @@ from code.pipeline.data_loader import (
     get_relevant_rules,
     OUTPUT_COLUMNS,
 )
-from code.pipeline.prompt_builder import build_system_prompt, build_user_message, VERDICT_TOOL, ClaimVerdict
-from code.pipeline.image_encoder import build_gemini_image_parts
 from code.pipeline.risk_flags import get_history_risk_flags, merge_risk_flags, VLM_FLAGS
+from code.pipeline.provider import get_provider
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -52,19 +49,6 @@ from code.pipeline.risk_flags import get_history_risk_flags, merge_risk_flags, V
 # code/main.py lives at <repo-root>/code/main.py, so parent.parent = repo root
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent
 
-MODEL: str = "gemini-2.0-flash"
-MAX_TOKENS: int = 1024
-
-# Exponential back-off delays in seconds between retry attempts (3 total attempts)
-RETRY_DELAYS: list = [1, 2, 4]
-
-_TRANSIENT_STATUS_CODES: frozenset = frozenset([408, 429, 500, 502, 503, 504])
-TRANSIENT_ERRORS: tuple = (
-    genai_errors.ClientError,
-    genai_errors.ServerError,
-    httpx.TimeoutException,
-    httpx.ConnectError,
-)
 
 # Enum vocabularies for normalization (D-05)
 ISSUE_TYPE_ENUM: set = {
@@ -243,97 +227,13 @@ def make_sentinel_row(error_msg: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# API call with manual retry (D-01, D-02, D-03)
-# ---------------------------------------------------------------------------
-
-def call_gemini(
-    client,
-    claim_row: dict,
-    history_row: dict,
-    relevant_rules: list,
-) -> tuple:
-    """Call the Gemini API with retry logic and return the raw verdict dict.
-
-    Attempts up to len(RETRY_DELAYS) times with exponential back-off on
-    transient errors.  Non-transient errors (ClientError 400/403,
-    ValueError) are re-raised immediately.
-
-    The API call uses structured output via response_schema=ClaimVerdict so
-    response.parsed is a validated ClaimVerdict instance on success. A
-    ValueError is raised if response.parsed is None.
-
-    Args:
-        client: Initialized genai.Client instance.
-        claim_row: A claim row dict from load_claims().
-        history_row: The user's history row dict (may be {}).
-        relevant_rules: Evidence rules filtered for this claim's claim_object.
-
-    Returns:
-        5-tuple: (raw_dict_or_None, latency_ms, error_or_None, input_tokens, output_tokens)
-        - raw_dict_or_None: ClaimVerdict.model_dump() dict on success, None on failure.
-        - latency_ms: Wall-clock time of the successful call in milliseconds, or 0.
-        - error_or_None: None on success; string error description on failure.
-        - input_tokens: Tokens consumed from the prompt, or 0.
-        - output_tokens: Tokens generated in the response, or 0.
-    """
-    last_exc: Exception | None = None
-
-    for attempt, delay in enumerate(RETRY_DELAYS):
-        start = time.monotonic()
-        try:
-            image_parts = build_gemini_image_parts(claim_row.get("image_paths", ""))
-
-            text_blocks = [b for b in build_user_message(claim_row, history_row, relevant_rules) if b.get("type") == "text"]
-            text_parts = [genai_types.Part.from_text(text=b["text"]) for b in text_blocks]
-            leading_parts = text_parts[:-1]
-            tail_part = text_parts[-1]
-            contents = leading_parts + image_parts + [tail_part]
-
-            response = client.models.generate_content(
-                model=MODEL,
-                contents=contents,
-                config=genai_types.GenerateContentConfig(
-                    system_instruction=build_system_prompt(),
-                    response_mime_type="application/json",
-                    response_schema=ClaimVerdict,
-                    max_output_tokens=MAX_TOKENS,
-                ),
-            )
-            latency_ms = int((time.monotonic() - start) * 1000)
-
-            if response.parsed is None:
-                raise ValueError(f"Gemini returned no parsed output. text={response.text!r}")
-
-            raw_dict = response.parsed.model_dump()
-            input_tokens = response.usage_metadata.prompt_token_count or 0
-            output_tokens = response.usage_metadata.candidates_token_count or 0
-            return (raw_dict, latency_ms, None, input_tokens, output_tokens)
-
-        except genai_errors.ClientError as exc:
-            if exc.code in (400, 403):
-                raise
-            last_exc = exc
-            if attempt < len(RETRY_DELAYS) - 1:
-                time.sleep(delay)
-        except (genai_errors.ServerError, httpx.TimeoutException, httpx.ConnectError) as exc:
-            last_exc = exc
-            if attempt < len(RETRY_DELAYS) - 1:
-                time.sleep(delay)
-        except ValueError:
-            raise
-
-    # All retries exhausted — return error tuple
-    return (None, 0, str(last_exc), 0, 0)
-
-
-# ---------------------------------------------------------------------------
 # Main entry point
 # ---------------------------------------------------------------------------
 
 def main() -> None:
     """Sequential claim processor: read claims, call API, write output.csv.
 
-    Reads GOOGLE_API_KEY from environment (fails fast if absent).
+    Reads LLM_BACKEND from environment to select gemini (default) or ollama.
     Supports --input and --output CLI flags (D-09).
     Auto-resumes from where it left off if output.csv already has rows (D-11).
     Writes one JSONL line per row to output_log.jsonl at repo root (D-08).
@@ -353,12 +253,11 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    # Fail fast if API key is absent (T-02-02)
-    if "GOOGLE_API_KEY" not in os.environ:
-        print(
-            "Error: GOOGLE_API_KEY environment variable is not set.",
-            file=sys.stderr,
-        )
+    llm_backend = os.environ.get("LLM_BACKEND", "gemini").strip().lower()
+    try:
+        provider = get_provider(llm_backend)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
 
     output_path = Path(args.output)
@@ -375,9 +274,6 @@ def main() -> None:
     if resume_count > 0:
         print(f"[RESUME] Skipping {resume_count} already-processed rows.", flush=True)
     claims_to_process = claims[resume_count:]
-
-    # Initialize the Gemini client (D-03)
-    client = genai.Client(api_key=os.environ["GOOGLE_API_KEY"])
 
     # Open output files — context managers guarantee close() on any exit path
     csv_mode = "a" if resume_count > 0 else "w"
@@ -399,9 +295,9 @@ def main() -> None:
                 history_flags = get_history_risk_flags(user_id, history)
                 relevant_rules = get_relevant_rules(rules, claim_row["claim_object"])
 
-                # Call API with retry (D-01/D-02/D-03)
-                raw, latency_ms, error, input_tokens, output_tokens = call_gemini(
-                    client, claim_row, history_row, relevant_rules
+                # Call API via provider (D-01/D-02/D-03)
+                raw, latency_ms, error, input_tokens, output_tokens = provider.generate(
+                    claim_row, history_row, relevant_rules
                 )
 
                 # Normalize response (or produce sentinel on failure)
